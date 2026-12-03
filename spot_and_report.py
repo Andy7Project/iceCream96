@@ -14,7 +14,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-import airsim
+import cosysairsim as airsim
 import cv2
 import numpy as np
 import torch
@@ -73,9 +73,12 @@ class Detector(threading.Thread):
         self.model = model
         self.lock = threading.Lock()
         self.confirmed = None       # (frame, score, box)
+        self.latest = None
+        self.last_seen = 0.0
         self.error = None
         self.streak = 0
         self.muted_until = 0.0
+        self.mission_complete = False
 
     def run(self):
         try:
@@ -92,21 +95,43 @@ class Detector(threading.Thread):
             self.error = e
 
     def process(self, frame):
-        if time.time() < self.muted_until:
-            self.streak = 0
-            return
         hit = detect(self.model, frame)
-        self.streak = self.streak + 1 if hit else 0
-        if self.streak >= CFG["confirm_frames"]:
-            with self.lock:
-                self.confirmed = (frame, *hit)
-            self.streak = 0
-            self.muted_until = time.time() + CFG["report_hover_s"] + CFG["cooldown_s"]
+
+        with self.lock:
+            if hit:
+                score, box = hit
+                self.latest = (frame, score, box)
+                self.last_seen = time.time()
+
+                if time.time() >= self.muted_until:
+                    self.streak += 1
+
+                    if self.streak >= CFG["confirm_frames"]:
+                        self.confirmed = (frame.copy(), score, box)
+                        self.streak = 0
+                        self.muted_until = (
+                            time.time()
+                            + CFG["report_hover_s"]
+                            + CFG["cooldown_s"]
+                        )
+            else:
+                self.streak = 0
+                self.latest = None
 
     def take(self):
         with self.lock:
             result, self.confirmed = self.confirmed, None
         return result
+
+    def get_latest(self):
+        with self.lock:
+            if self.latest is None:
+                return None
+
+            if time.time() - self.last_seen > 0.5:
+                return None
+
+            return self.latest
 
 
 def save_report(frame, score, box):
@@ -130,6 +155,25 @@ def save_report(frame, score, box):
     print(f"[report] balloon {score:.2f} -> {name}")
 
 
+# Added this to go toward the balloon
+def approach_balloon(act, box, frame_width, front_distance):
+    x1, y1, x2, y2 = box
+
+    balloon_x = (x1 + x2) / 2
+    camera_center = frame_width / 2
+    error = (balloon_x - camera_center) / camera_center
+
+    if front_distance < rd.CFG["front_balloon_stop"]: # added so it could get closer to balloon then normal
+        act.stop()
+        return
+
+    if abs(error) > 0.15:
+        yaw_rate = 10 if error > 0 else -10
+        act.move(forward=0, yaw_rate_dps=yaw_rate)
+    else:
+        act.move(forward=0.5)
+
+
 class ReportingBrain(rd.RoombaBrain):
     def __init__(self, senses, act, detector):
         self.detector = detector
@@ -140,18 +184,40 @@ class ReportingBrain(rd.RoombaBrain):
         if self.detector.error:
             raise RuntimeError(f"Detector stopped: {self.detector.error}")
 
-        found = self.detector.take()
-        if found:
-            self.a.stop()
-            save_report(*found)
-            self.report_until = time.time() + CFG["report_hover_s"]
-
         if self.report_until is not None:
             if time.time() < self.report_until:
-                self.a.stop()               # REPORT: hold position
+                self.a.stop()
                 return
+
             self.report_until = None
-            self.enter(rd.State.CRUISE)     # resume roaming
+            self.enter(rd.State.CRUISE)
+
+        latest = self.detector.get_latest()
+
+        if latest:
+            frame, score, box = latest
+
+            distances = self.s.distances()
+
+            approach_balloon(
+                self.a,
+                box,
+                frame.shape[1],
+                distances["DistFront"]
+            )
+
+            x1, y1, x2, y2 = box
+            balloon_x = (x1 + x2) / 2
+            camera_center = frame.shape[1] / 2
+            error = (balloon_x - camera_center) / camera_center
+
+            if abs(error) < 0.15 and distances["DistFront"] <= 3.0:
+                self.a.stop()
+                self.mission_complete = True
+                print("[mission] Balloon reached!")
+                return
+
+            return
 
         super().step()
 

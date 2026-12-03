@@ -26,14 +26,14 @@ import random
 import time
 from enum import Enum, auto
 
-import airsim
+import cosysairsim as airsim
 
 
 # Tunables
 
 CFG = dict(
     vehicle_name="",
-    altitude_m=2.0,          # hover height above takeoff point (barometric hold, not a map position)
+    altitude_m=0,          # hover height above takeoff point (barometric hold, not a map position)
     loop_hz=10.0,
 
     cruise_speed=2.0,        # m/s forward
@@ -42,6 +42,7 @@ CFG = dict(
     escape_speed=1.0,
 
     front_stop_dist=2.5,     # m: front sensor closer than this -> react
+    front_balloon_stop=1.0,
     diag_stop_dist=1.6,      # m: front-left / front-right closer than this -> react
     front_slow_dist=5.0,     # m: start slowing down
     side_clear_dist=1.5,     # m: min allowed side clearance when cruising
@@ -320,6 +321,11 @@ def main(brain_factory=RoombaBrain):
         while True:
             t0 = time.time()
             brain.step()
+
+            if getattr(brain, "mission_complete", False):
+                print("[mission] Landing drone...")
+                break
+
             time.sleep(max(0.0, period - (time.time() - t0)))
     except KeyboardInterrupt:
         print("Stopping...")
