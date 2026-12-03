@@ -21,7 +21,7 @@ import torch
 import torchvision
 from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
 
-import roomba_drone as rd
+import autonomous_movement as am
 
 HERE = Path(__file__).resolve().parent
 
@@ -86,7 +86,7 @@ class Detector(threading.Thread):
             client.confirmConnection()
             request = [airsim.ImageRequest(CFG["camera"], airsim.ImageType.Scene, False, False)]
             while True:
-                r = client.simGetImages(request, vehicle_name=rd.CFG["vehicle_name"])[0]
+                r = client.simGetImages(request, vehicle_name=am.CFG["vehicle_name"])[0]
                 if r.width > 0:
                     frame = np.frombuffer(r.image_data_uint8, dtype=np.uint8)
                     self.process(frame.reshape(r.height, r.width, 3).copy())
@@ -163,7 +163,7 @@ def approach_balloon(act, box, frame_width, front_distance):
     camera_center = frame_width / 2
     error = (balloon_x - camera_center) / camera_center
 
-    if front_distance < rd.CFG["front_balloon_stop"]: # added so it could get closer to balloon then normal
+    if front_distance < am.CFG["front_balloon_stop"]: # added so it could get closer to balloon then normal
         act.stop()
         return
 
@@ -174,7 +174,7 @@ def approach_balloon(act, box, frame_width, front_distance):
         act.move(forward=0.5)
 
 
-class ReportingBrain(rd.RoombaBrain):
+class ReportingBrain(am.RoombaBrain):
     def __init__(self, senses, act, detector):
         self.detector = detector
         self.report_until = None
@@ -190,7 +190,7 @@ class ReportingBrain(rd.RoombaBrain):
                 return
 
             self.report_until = None
-            self.enter(rd.State.CRUISE)
+            self.enter(am.State.CRUISE)
 
         latest = self.detector.get_latest()
 
@@ -229,7 +229,7 @@ def main():
         detector.start()
         return ReportingBrain(senses, act, detector)
 
-    rd.main(brain_factory=make_brain)
+    am.main(brain_factory=make_brain)
 
 
 if __name__ == "__main__":
