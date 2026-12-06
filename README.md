@@ -36,7 +36,7 @@ Sidharth Krishnan:
 2. **Clone the repository.**
 
 ```sh
-git clone https://github.com/Andy7Project/iceCream96
+git clone https://github.com/Andy7Project/iceCream96
 ```
 
 3. **Configure AirSim.** Copy `settings.json` into:
