@@ -56,7 +56,7 @@ python --version
 7. ***Clone the repository:***
 
 ```sh
-git clone <repository-url>
+git clone https://github.com/Andy7Project/iceCream96
 ```
 
 8. ***Copy `settings.json`** from the repository into:*
