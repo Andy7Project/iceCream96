@@ -1,0 +1,16 @@
+{
+  "SettingsVersion": 1.2,
+  "SimMode": "Multirotor",
+  "Vehicles": {
+    "SimpleFlight": {
+      "VehicleType": "SimpleFlight",
+      "Sensors": {
+        "DistFront":      {"SensorType": 5, "Enabled": true, "MinDistance": 0.2, "MaxDistance": 20, "X": 0.3, "Y": 0,   "Z": 0, "Yaw": 0,   "Pitch": 0, "Roll": 0},
+        "DistFrontLeft":  {"SensorType": 5, "Enabled": true, "MinDistance": 0.2, "MaxDistance": 20, "X": 0.3, "Y": -0.2,"Z": 0, "Yaw": -40, "Pitch": 0, "Roll": 0},
+        "DistFrontRight": {"SensorType": 5, "Enabled": true, "MinDistance": 0.2, "MaxDistance": 20, "X": 0.3, "Y": 0.2, "Z": 0, "Yaw": 40,  "Pitch": 0, "Roll": 0},
+        "DistLeft":       {"SensorType": 5, "Enabled": true, "MinDistance": 0.2, "MaxDistance": 20, "X": 0,   "Y": -0.3,"Z": 0, "Yaw": -90, "Pitch": 0, "Roll": 0},
+        "DistRight":      {"SensorType": 5, "Enabled": true, "MinDistance": 0.2, "MaxDistance": 20, "X": 0,   "Y": 0.3, "Z": 0, "Yaw": 90,  "Pitch": 0, "Roll": 0}
+      }
+    }
+  }
+}
