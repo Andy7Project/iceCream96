@@ -57,7 +57,7 @@ pip install -r requirements.txt
 Launch your Cosys-AirSim simulation environment in Unreal Engine, then run:
 
 ```sh
-python drone.py
+python spot_and_report.py
 ```
 
 ANDY-7 will execute its autonomous target detection, tracking, and guidance logic within the simulation.
