@@ -2,7 +2,7 @@
 
 ANDY-7 is an autonomous drone simulation project focused on visual target detection, tracking, and guidance.  Using Airsim, the project aims to develop a system that identifies and tracks targets, as well as navigate towards them.  This iteration focuses on targeting simple targets, specifically balloons, although this system could be adapted to track more complex targets like other drones.
 
-If you want to learn more about the development and capabilities of our project, check out our website: [\[link\]](https://andy7project.github.io/Andy7Website/)
+If you want to learn more about the development and capabilities of our project, check out our website: https://andy7project.github.io/Andy7Website/
 
 ### **✍️ Authors**
 
